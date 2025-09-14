@@ -1,0 +1,11 @@
+services:
+  backend:
+    image: node:22-alpine
+    working_dir: /opt/app
+    command: npm ${NPM_ARGS}
+    restart: "no"
+    user: "${BACKEND_UID}:${BACKEND_GID}" # owner of ./backend obtained by ./up.sh
+    environment:
+      NODE_ENV: ${NODE_ENV}
+    volumes:
+      - ./backend:/opt/app

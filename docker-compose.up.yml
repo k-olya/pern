@@ -14,9 +14,11 @@ services:
       - ./postgres/data:/var/lib/postgresql/data
 
   backend:
-    build:
-      context: ./backend
+    image: node:22-alpine
+    working_dir: /opt/app
+    command: npm start
     restart: unless-stopped
+    user: "${BACKEND_UID}:${BACKEND_GID}" # owner of ./backend obtained by ./up.sh
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -30,14 +32,15 @@ services:
       #- "${NODE_BACKEND_PORT}:${NODE_BACKEND_PORT}"
     volumes:
       - ./backend:/opt/app
-      - /opt/app/node_modules
     depends_on:
       - db
 
   frontend:
-    build:
-      context: ./frontend
+    image: node:22-alpine
+    working_dir: /opt/app
+    command: npm start
     restart: "no" # frontend builds html and exits
+    user: "${FRONTEND_UID}:${FRONTEND_GID}" # owner of ./frontend obtained by ./up.sh
     environment:
       NODE_ENV: ${NODE_ENV}
       VITE_NODE_BACKEND_URL: ${NODE_BACKEND_URL}
@@ -46,7 +49,6 @@ services:
       - "${NGINX_PORT}:5173"
     volumes:
       - ./frontend:/opt/app
-      - /opt/app/node_modules
     depends_on:
       - backend
 

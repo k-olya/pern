@@ -1,0 +1,11 @@
+services:
+  frontend:
+    image: node:22-alpine
+    working_dir: /opt/app
+    command: npm ${NPM_ARGS}
+    restart: "no" # frontend builds html and exits
+    user: "${FRONTEND_UID}:${FRONTEND_GID}" # owner of ./frontend obtained by ./up.sh
+    environment:
+      NODE_ENV: ${NODE_ENV}
+    volumes:
+      - ./frontend:/opt/app
