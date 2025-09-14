@@ -1,0 +1,67 @@
+services:
+  db:
+    image: postgres:15
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+    # uncomment to expose postgres port to the host machine
+    #ports:
+      #- "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - ./postgres/data:/var/lib/postgresql/data
+
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      NODE_ENV: ${NODE_ENV}
+      NODE_BACKEND_URL: ${NODE_BACKEND_URL}
+      NODE_BACKEND_PORT: ${NODE_BACKEND_PORT}
+    #ports:
+      # make container and host ports different if you want
+      #- "${NODE_BACKEND_PORT}:${NODE_BACKEND_PORT}"
+    volumes:
+      - ./backend:/opt/app
+      - /opt/app/node_modules
+    depends_on:
+      - db
+
+  frontend:
+    build:
+      context: ./frontend
+    restart: "no" # frontend builds html and exits
+    environment:
+      NODE_ENV: ${NODE_ENV}
+      VITE_NODE_BACKEND_URL: ${NODE_BACKEND_URL}
+      NODE_BACKEND_PORT: ${NODE_BACKEND_PORT}
+    ports:
+      - "${NGINX_PORT}:5173"
+    volumes:
+      - ./frontend:/opt/app
+      - /opt/app/node_modules
+    depends_on:
+      - backend
+
+  nginx:
+    image: nginx:alpine
+    restart: unless-stopped
+    environment:
+      NODE_ENV: ${NODE_ENV}
+      NODE_BACKEND_URL: ${NODE_BACKEND_URL}
+      NODE_BACKEND_PORT: ${NODE_BACKEND_PORT}
+    ports:
+      - "${NGINX_PORT}:80"
+    volumes:
+      - ./frontend/build:/var/www/html:ro
+      - ./nginx/templates:/etc/nginx/templates:ro
+    depends_on:
+      frontend:
+        condition: service_completed_successfully
